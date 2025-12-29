@@ -21,33 +21,31 @@ class _PokedexPageState extends State<PokedexPage> {
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
     context.read<PokedexCubit>().loadInitialPage();
   }
 
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
   }
 
-  bool _onScrollNotification(ScrollNotification notification) {
-    if (notification is! ScrollUpdateNotification) return false;
-    if (notification.dragDetails == null) return false;
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
 
-    final metrics = notification.metrics;
-    final maxScroll = metrics.maxScrollExtent;
-    final currentScroll = metrics.pixels;
+    final maxScroll = _scrollController.position.maxScrollExtent;
+    final currentScroll = _scrollController.offset;
     final threshold = maxScroll * 0.9;
 
-    if (currentScroll < threshold) return false;
+    if (currentScroll < threshold) return;
 
     final state = context.read<PokedexCubit>().state;
 
     if (state is PokedexLoaded && !state.hasReachedEnd) {
       context.read<PokedexCubit>().loadNextPage();
     }
-
-    return false;
   }
 
   @override
@@ -57,50 +55,47 @@ class _PokedexPageState extends State<PokedexPage> {
         title: const Text('Pokédex'),
         centerTitle: true,
       ),
-      body: NotificationListener<ScrollNotification>(
-        onNotification: _onScrollNotification,
-        child: BlocBuilder<PokedexCubit, PokedexState>(
-          builder: (context, state) {
-            if (state is PokedexInitial ||
-                (state is PokedexLoading && state.isFirstLoad)) {
-              return const LoadingView(message: 'Loading Pokémon...');
-            }
+      body: BlocBuilder<PokedexCubit, PokedexState>(
+        builder: (context, state) {
+          if (state is PokedexInitial ||
+              (state is PokedexLoading && state.isFirstLoad)) {
+            return const LoadingView(message: 'Loading Pokémon...');
+          }
 
-            final pokemon = switch (state) {
-              PokedexLoading(currentPokemon: final p) => p,
-              PokedexLoaded(pokemon: final p) => p,
-              PokedexError(currentPokemon: final p) => p,
-              _ => <dynamic>[],
-            };
+          final pokemon = switch (state) {
+            PokedexLoading(currentPokemon: final p) => p,
+            PokedexLoaded(pokemon: final p) => p,
+            PokedexError(currentPokemon: final p) => p,
+            _ => <dynamic>[],
+          };
 
-            if (pokemon.isEmpty && state is! PokedexLoading) {
-              if (state is PokedexError) {
-                return ErrorView(
-                  message: state.message,
-                  onRetry: () => context.read<PokedexCubit>().refresh(),
-                );
-              }
-              return EmptyView(
-                message: 'No Pokémon found',
-                onRefresh: () => context.read<PokedexCubit>().refresh(),
+          if (pokemon.isEmpty && state is! PokedexLoading) {
+            if (state is PokedexError) {
+              return ErrorView(
+                message: state.message,
+                onRetry: () => context.read<PokedexCubit>().refresh(),
               );
             }
-
-            final isLoadingMore = state is PokedexLoading && !state.isFirstLoad;
-            final hasReachedEnd = state is PokedexLoaded && state.hasReachedEnd ||
-                state is PokedexError;
-
-            return RefreshIndicator(
+            return EmptyView(
+              message: 'No Pokémon found',
               onRefresh: () => context.read<PokedexCubit>().refresh(),
-              child: PokedexGrid(
-                pokemon: pokemon.cast(),
-                isLoadingMore: isLoadingMore,
-                hasReachedEnd: hasReachedEnd,
-                scrollController: _scrollController,
-              ),
             );
-          },
-        ),
+          }
+
+          final isLoadingMore = state is PokedexLoading && !state.isFirstLoad;
+          final hasReachedEnd = state is PokedexLoaded && state.hasReachedEnd ||
+              state is PokedexError;
+
+          return RefreshIndicator(
+            onRefresh: () => context.read<PokedexCubit>().refresh(),
+            child: PokedexGrid(
+              pokemon: pokemon.cast(),
+              isLoadingMore: isLoadingMore,
+              hasReachedEnd: hasReachedEnd,
+              scrollController: _scrollController,
+            ),
+          );
+        },
       ),
     );
   }
