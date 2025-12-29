@@ -40,7 +40,7 @@ flutter build web
 - **dio** - cliente HTTP
 - **hive + hive_flutter** - persistencia local, compatible con Web
 - **cached_network_image** - imágenes con cache y placeholders
-- **equatable** - comparación de objetos inmutables
+- **get_it** - inyección de dependencias
 
 ---
 
@@ -72,7 +72,7 @@ Con solo 1 día efectivo prioricé un core sólido y completo sobre features ava
 
 - **Sin tests**: Por timebox, no se implementaron tests unitarios ni de integración.
 
-- **Inyección de dependencias simple**: ServiceLocator manual en lugar de get_it.
+- **Inyección de dependencias**: get_it para registro y resolución de dependencias.
 
 El resultado es una app robusta, responsive y offline que cumple todos los requisitos sin features incompletas.
 
