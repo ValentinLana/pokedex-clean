@@ -29,12 +29,11 @@ class PokedexCubit extends Cubit<PokedexState> {
   Future<void> loadNextPage() async {
     final currentState = state;
 
-    // Prevent loading if already loading or reached end
     if (currentState is PokedexLoading) return;
     if (currentState is PokedexLoaded && currentState.hasReachedEnd) return;
 
     emit(PokedexLoading(
-      currentPokemon: _allPokemon,
+      currentPokemon: List.unmodifiable(_allPokemon),
       isFirstLoad: false,
     ));
 
@@ -68,4 +67,3 @@ class PokedexCubit extends Cubit<PokedexState> {
     await loadInitialPage();
   }
 }
-

@@ -21,14 +21,11 @@ class PokedexRepositoryImpl implements PokedexRepository {
   @override
   Future<List<PokemonEntity>> getPokemonPage(int offset, int limit) async {
     try {
-      // Network-first: try remote
       final response = await _remoteDataSource.getPokemonPage(offset, limit);
 
-      // Cache the results
       final jsonList = response.results.map((item) => item.toJson()).toList();
       await _localDataSource.savePokemonPage(offset, limit, jsonList);
 
-      // Map to entities
       return response.results.map(_mapListItemToEntity).toList();
     } on ServerException {
       return _getPokemonPageFromCache(offset, limit);
@@ -58,13 +55,10 @@ class PokedexRepositoryImpl implements PokedexRepository {
   @override
   Future<PokemonDetailEntity> getPokemonDetail(int id) async {
     try {
-      // Network-first: try remote
       final detail = await _remoteDataSource.getPokemonDetail(id);
 
-      // Cache the result
       await _localDataSource.savePokemonDetail(id, detail.toJson());
 
-      // Map to entity
       return _mapDetailToEntity(detail);
     } on ServerException {
       return _getPokemonDetailFromCache(id);
@@ -85,10 +79,6 @@ class PokedexRepositoryImpl implements PokedexRepository {
     final detail = PokemonDetailModel.fromCache(cached);
     return _mapDetailToEntity(detail);
   }
-
-  // ─────────────────────────────────────────────────────────────────────────────
-  // Mappers: DTO → Entity
-  // ─────────────────────────────────────────────────────────────────────────────
 
   PokemonEntity _mapListItemToEntity(PokemonListItemModel model) {
     return PokemonEntity(
@@ -115,4 +105,3 @@ class PokedexRepositoryImpl implements PokedexRepository {
     );
   }
 }
-

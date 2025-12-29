@@ -25,6 +25,7 @@ class PokedexGrid extends StatelessWidget {
         final crossAxisCount = _calculateCrossAxisCount(constraints.maxWidth);
 
         return CustomScrollView(
+          key: const PageStorageKey<String>('pokedex_grid'),
           controller: scrollController,
           slivers: [
             SliverPadding(

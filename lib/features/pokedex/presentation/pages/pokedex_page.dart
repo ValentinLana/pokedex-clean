@@ -21,7 +21,6 @@ class _PokedexPageState extends State<PokedexPage> {
   @override
   void initState() {
     super.initState();
-    _scrollController.addListener(_onScroll);
     context.read<PokedexCubit>().loadInitialPage();
   }
 
@@ -31,17 +30,24 @@ class _PokedexPageState extends State<PokedexPage> {
     super.dispose();
   }
 
-  void _onScroll() {
-    if (_isNearBottom) {
+  bool _onScrollNotification(ScrollNotification notification) {
+    if (notification is! ScrollUpdateNotification) return false;
+    if (notification.dragDetails == null) return false;
+
+    final metrics = notification.metrics;
+    final maxScroll = metrics.maxScrollExtent;
+    final currentScroll = metrics.pixels;
+    final threshold = maxScroll * 0.9;
+
+    if (currentScroll < threshold) return false;
+
+    final state = context.read<PokedexCubit>().state;
+
+    if (state is PokedexLoaded && !state.hasReachedEnd) {
       context.read<PokedexCubit>().loadNextPage();
     }
-  }
 
-  bool get _isNearBottom {
-    if (!_scrollController.hasClients) return false;
-    final maxScroll = _scrollController.position.maxScrollExtent;
-    final currentScroll = _scrollController.offset;
-    return currentScroll >= (maxScroll * 0.9);
+    return false;
   }
 
   @override
@@ -51,53 +57,51 @@ class _PokedexPageState extends State<PokedexPage> {
         title: const Text('Pokédex'),
         centerTitle: true,
       ),
-      body: BlocBuilder<PokedexCubit, PokedexState>(
-        builder: (context, state) {
-          return switch (state) {
-            PokedexInitial() => const LoadingView(
-                message: 'Initializing...',
-              ),
-            PokedexLoading(isFirstLoad: true) => const LoadingView(
-                message: 'Loading Pokémon...',
-              ),
-            PokedexLoading(currentPokemon: final pokemon) => PokedexGrid(
-                pokemon: pokemon,
-                isLoadingMore: true,
-                hasReachedEnd: false,
-                scrollController: _scrollController,
-              ),
-            PokedexLoaded(pokemon: []) => EmptyView(
+      body: NotificationListener<ScrollNotification>(
+        onNotification: _onScrollNotification,
+        child: BlocBuilder<PokedexCubit, PokedexState>(
+          builder: (context, state) {
+            if (state is PokedexInitial ||
+                (state is PokedexLoading && state.isFirstLoad)) {
+              return const LoadingView(message: 'Loading Pokémon...');
+            }
+
+            final pokemon = switch (state) {
+              PokedexLoading(currentPokemon: final p) => p,
+              PokedexLoaded(pokemon: final p) => p,
+              PokedexError(currentPokemon: final p) => p,
+              _ => <dynamic>[],
+            };
+
+            if (pokemon.isEmpty && state is! PokedexLoading) {
+              if (state is PokedexError) {
+                return ErrorView(
+                  message: state.message,
+                  onRetry: () => context.read<PokedexCubit>().refresh(),
+                );
+              }
+              return EmptyView(
                 message: 'No Pokémon found',
                 onRefresh: () => context.read<PokedexCubit>().refresh(),
-              ),
-            PokedexLoaded(
-              pokemon: final pokemon,
-              hasReachedEnd: final hasReachedEnd,
-            ) =>
-              RefreshIndicator(
-                onRefresh: () => context.read<PokedexCubit>().refresh(),
-                child: PokedexGrid(
-                  pokemon: pokemon,
-                  isLoadingMore: false,
-                  hasReachedEnd: hasReachedEnd,
-                  scrollController: _scrollController,
-                ),
-              ),
-            PokedexError(message: final message, currentPokemon: []) =>
-              ErrorView(
-                message: message,
-                onRetry: () => context.read<PokedexCubit>().refresh(),
-              ),
-            PokedexError(currentPokemon: final pokemon) => PokedexGrid(
-                pokemon: pokemon,
-                isLoadingMore: false,
-                hasReachedEnd: true,
+              );
+            }
+
+            final isLoadingMore = state is PokedexLoading && !state.isFirstLoad;
+            final hasReachedEnd = state is PokedexLoaded && state.hasReachedEnd ||
+                state is PokedexError;
+
+            return RefreshIndicator(
+              onRefresh: () => context.read<PokedexCubit>().refresh(),
+              child: PokedexGrid(
+                pokemon: pokemon.cast(),
+                isLoadingMore: isLoadingMore,
+                hasReachedEnd: hasReachedEnd,
                 scrollController: _scrollController,
               ),
-          };
-        },
+            );
+          },
+        ),
       ),
     );
   }
 }
-
