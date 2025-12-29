@@ -40,7 +40,9 @@ class PokedexGrid extends StatelessWidget {
                   (context, index) {
                     final poke = pokemon[index];
                     return PokemonCard(
-                      pokemon: poke,
+                      id: poke.id,
+                      name: poke.name,
+                      imageUrl: poke.imageUrl,
                       onTap: () => Navigator.of(context).pushNamed(
                         AppRoutes.pokemonDetailPath(poke.id),
                       ),
