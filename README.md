@@ -1,22 +1,22 @@
 # Clean Poke
 
-A Pokédex app built with Flutter using Clean Architecture.
+Aplicación Pokédex construida con Flutter usando Clean Architecture.
 
-## Run the App
+## Ejecutar la aplicación
 
 ```bash
-# Install dependencies
+# Instalar dependencias
 flutter pub get
 
-# Run on mobile (iOS/Android)
+# Ejecutar en móvil (iOS/Android)
 flutter run
 
-# Run on web
+# Ejecutar en web
 flutter run -d chrome
 
-# Run on specific device
-flutter devices              # List available devices
-flutter run -d <device_id>   # Run on specific device
+# Ejecutar en dispositivo específico
+flutter devices              # Listar dispositivos disponibles
+flutter run -d <device_id>   # Ejecutar en dispositivo específico
 ```
 
 ## Build
