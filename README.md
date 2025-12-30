@@ -179,13 +179,6 @@ Esto garantiza funcionamiento offline luego de la primera carga.
 - Commits pequeños y atómicos (1 cambio lógico).
 - Mensajes claros, fáciles de revisar y revertir.
 
-**Ejemplos:**
-```
-feat: implement pokedex list with infinite scroll
-feat: resolve sprites without extra requests
-chore: setup hive offline strategy
-```
-
 ---
 
 ## Pendientes (priorizados)
